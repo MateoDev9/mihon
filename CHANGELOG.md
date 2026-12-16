@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Check for newer Atlas releases and verify the installer before opening it.
 - Save reading statuses, custom groups and their books in manual and automatic Atlas backups.
 - Identify this edition as Mihon Atlas and keep support for installed 1.4 extensions.
 - Organize books within each category and change their reading status across the entire library.

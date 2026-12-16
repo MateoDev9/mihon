@@ -11,6 +11,20 @@ class GetApplicationRelease(
     suspend fun await(arguments: Arguments): Result {
         val release = service.latest(arguments) ?: return Result.NoNewUpdate
 
+        arguments.atlasBuild?.let { installed ->
+            val number = release.version.removePrefix("atlas-").toIntOrNull()
+            if (number == null || number <= installed || release.version != "atlas-$number") {
+                return Result.NoNewUpdate
+            }
+            val base = "https://github.com/${arguments.repository}/releases"
+            if (release.releaseLink != "$base/tag/atlas-$number" ||
+                release.downloadLink != "$base/download/atlas-$number/Mihon-Atlas.apk"
+            ) {
+                return Result.NoNewUpdate
+            }
+            return Result.NewUpdate(release)
+        }
+
         // Check if latest version is different from current version
         val isNewVersion = isNewVersion(
             arguments.isNightly,
@@ -61,6 +75,7 @@ class GetApplicationRelease(
         val versionName: String,
         val repository: String,
         val forceCheck: Boolean = false,
+        val atlasBuild: Int? = null,
     )
 
     sealed interface Result {

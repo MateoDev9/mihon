@@ -28,6 +28,7 @@ class AppUpdateChecker(
                     BuildConfig.VERSION_NAME,
                     GITHUB_REPO,
                     forceCheck,
+                    atlasBuild = BuildConfig.VERSION_CODE,
                 ),
             )
 
@@ -36,20 +37,6 @@ class AppUpdateChecker(
     }
 }
 
-val GITHUB_REPO: String by lazy {
-    if (isNightlyBuildType) {
-        "mihonapp/mihon-preview"
-    } else {
-        "mihonapp/mihon"
-    }
-}
-
-val RELEASE_TAG: String by lazy {
-    if (isNightlyBuildType) {
-        "r${BuildConfig.COMMIT_COUNT}"
-    } else {
-        "v${BuildConfig.VERSION_NAME}"
-    }
-}
-
+const val GITHUB_REPO = "MateoDev9/mihon"
+val RELEASE_TAG = "atlas-${BuildConfig.VERSION_CODE}"
 val RELEASE_URL = "https://github.com/$GITHUB_REPO/releases/tag/$RELEASE_TAG"

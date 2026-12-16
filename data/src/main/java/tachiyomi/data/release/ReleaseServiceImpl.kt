@@ -6,6 +6,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
@@ -27,14 +28,23 @@ class ReleaseServiceImpl(
     override suspend fun latest(arguments: GetApplicationRelease.Arguments): Release? {
         val release = withContext(Dispatchers.IO) {
             with(json) {
-                networkService.client
-                    .newCall(GET("https://api.github.com/repos/${arguments.repository}/releases/latest"))
-                    .awaitSuccess()
-                    .parseAs<GithubRelease>()
+                try {
+                    networkService.client
+                        .newCall(GET("https://api.github.com/repos/${arguments.repository}/releases/latest"))
+                        .awaitSuccess()
+                        .parseAs<GithubRelease>()
+                } catch (e: HttpException) {
+                    if (e.code == 404 && arguments.atlasBuild != null) return@withContext null
+                    throw e
+                }
             }
-        }
+        } ?: return null
 
-        val downloadLink = getDownloadLink(release = release, isFoss = arguments.isFoss) ?: return null
+        val downloadLink = if (arguments.atlasBuild != null) {
+            release.assets.singleOrNull { it.name == "Mihon-Atlas.apk" }?.downloadLink
+        } else {
+            getDownloadLink(release = release, isFoss = arguments.isFoss)
+        } ?: return null
 
         return Release(
             version = release.version,

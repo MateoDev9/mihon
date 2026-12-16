@@ -54,10 +54,10 @@ internal object ExtensionLoader {
     val SUPPORTED_LIB_VERSIONS = listOf(1.4, 1.6)
 
     @Suppress("DEPRECATION")
-    private val PACKAGE_FLAGS = PackageManager.GET_CONFIGURATIONS or
-        PackageManager.GET_META_DATA or
-        PackageManager.GET_SIGNATURES or
+    val signatureFlags = PackageManager.GET_SIGNATURES or
         (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0)
+
+    private val PACKAGE_FLAGS = PackageManager.GET_CONFIGURATIONS or PackageManager.GET_META_DATA or signatureFlags
 
     private const val PRIVATE_EXTENSION_EXTENSION = "ext"
 

@@ -29,6 +29,9 @@ if (Config.includeTelemetry) {
     }
 }
 
+val atlasBuild = providers.gradleProperty("atlasBuild").map(String::toInt).orElse(40).get()
+val atlasDistribution = providers.gradleProperty("atlasDistribution").map(String::toBoolean).orElse(false).get()
+
 val keystorePropertiesFile = layout.settingsDirectory.file("keystore.properties").asFile
 
 android {
@@ -41,7 +44,8 @@ android {
         versionName = "0.21.3"
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
-        buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
+        buildConfigField("int", "MIHON_MIGRATION_VERSION", versionCode.toString())
+        buildConfigField("boolean", "UPDATER_ENABLED", "true")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,6 +75,7 @@ android {
     buildTypes {
         val debug = getByName("debug") {
             applicationIdSuffix = ".dev"
+            isDebuggable = !atlasDistribution
             isPseudoLocalesEnabled = true
         }
         val release = getByName("release") {
@@ -423,7 +428,12 @@ androidComponents {
         variant.buildConfigField("String", "COMMIT_SHA", latestCommitSha.map { "\"$it\"" })
         variant.buildConfigField("String", "BUILD_TIME", buildTime.map { "\"$it\"" })
 
-        if (isUnstableBuild) {
+        if (variant.buildType == "debug") {
+            variant.outputs.forEach { output ->
+                output.versionCode.set(atlasBuild)
+                output.versionName.set("Atlas-$atlasBuild")
+            }
+        } else if (isUnstableBuild) {
             variant.outputs.forEach { output ->
                 val versionName = output.versionName.get()
                 output.versionName.set(latestCommitCount.map { "$versionName-$it" })
