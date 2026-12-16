@@ -10,18 +10,21 @@ import eu.kanade.tachiyomi.data.backup.models.toBackupChapter
 import eu.kanade.tachiyomi.data.backup.models.toBackupTracking
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toEpochMillisOrZero
 import tachiyomi.domain.category.repository.CategoryRepository
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.history.repository.HistoryRepository
+import tachiyomi.domain.library.repository.LibraryOrganizationRepository
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.track.repository.TrackRepository
 
 @Inject
 class MangaBackupCreator(
+    private val organization: LibraryOrganizationRepository,
     private val mangaRepository: MangaRepository,
     private val chapterRepository: ChapterRepository,
     private val categoryRepository: CategoryRepository,
@@ -33,8 +36,17 @@ class MangaBackupCreator(
      * Builds the entries a chunk at a time, so only one chunk's chapters are held at once.
      */
     operator fun invoke(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
+        val statuses = organization.statuses().first()
+        val groups = if (options.categories) organization.memberships().first().groupBy { it.mangaId } else emptyMap()
         mangas.chunked(CHUNK_SIZE).forEach { chunk ->
-            backupMangas(chunk, options).forEach { emit(it) }
+            backupMangas(chunk, options).forEachIndexed { index, entry ->
+                val id = chunk[index].id
+                // An absent field belongs to a pre-Atlas backup. An empty value explicitly clears the status.
+                entry.atlasStatus = statuses[id]?.key.orEmpty()
+                entry.hasAtlasGroups = options.categories
+                entry.atlasGroupIds = groups[id].orEmpty().map { it.subcategoryId }
+                emit(entry)
+            }
         }
     }
 

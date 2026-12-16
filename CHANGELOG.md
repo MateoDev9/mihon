@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Save reading statuses, custom groups and their books in manual and automatic Atlas backups.
 - Identify this edition as Mihon Atlas and keep support for installed 1.4 extensions.
 - Organize books within each category and change their reading status across the entire library.
 - Add experimental high quality reader renderer (Settings → Advanced → Use high quality renderer) with better image scaling, page transition animations, dual page view and display cutout handling ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3388](https://github.com/mihonapp/mihon/pull/3388))

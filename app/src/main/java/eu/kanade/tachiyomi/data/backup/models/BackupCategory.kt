@@ -11,6 +11,13 @@ class BackupCategory(
     @ProtoNumber(3) var id: Long = 0,
     // @ProtoNumber(3) val updateInterval: Int = 0, 1.x value not used in 0.x
     @ProtoNumber(100) var flags: Long = 0,
+    @ProtoNumber(51001) var atlasGroups: List<BackupGroup> = emptyList(),
+)
+
+@Serializable
+data class BackupGroup(
+    @ProtoNumber(1) val id: Long,
+    @ProtoNumber(2) val name: String,
 )
 
 val backupCategoryMapper = { category: Category ->

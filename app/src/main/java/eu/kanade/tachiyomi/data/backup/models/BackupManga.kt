@@ -71,6 +71,9 @@ class BackupManga(
     @ProtoNumber(125) var likes: Long? = null,
     @ProtoNumber(126) var followers: Long? = null,
     @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
+    @ProtoNumber(51001) var atlasStatus: String? = null,
+    @ProtoNumber(51002) var atlasGroupIds: List<Long> = emptyList(),
+    @ProtoNumber(51003) var hasAtlasGroups: Boolean = false,
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(

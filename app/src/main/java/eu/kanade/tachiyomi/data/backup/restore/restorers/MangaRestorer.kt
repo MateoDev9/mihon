@@ -3,18 +3,21 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.domain.backup.model.RestoredHistory
 import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.backup.repository.RestoreRepository
 import tachiyomi.domain.category.interactor.GetCategories
+import tachiyomi.domain.library.repository.LibraryOrganizationRepository
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.source.service.SourceManager
 import kotlin.time.Clock
 
 @Inject
 class MangaRestorer(
+    private val organization: LibraryOrganizationRepository,
     private val restoreRepository: RestoreRepository,
     private val getCategories: GetCategories,
     private val fetchInterval: FetchInterval,
@@ -34,6 +37,14 @@ class MangaRestorer(
     ) {
         val dbCategoriesByName = getCategories.await().associateBy { it.name }
         val backupCategoriesByOrder = backupCategories.associateBy { it.order }
+
+        val groups = organization.subcategories().first().associateBy { it.categoryId to it.name }
+        val restoredGroups = backupCategories.flatMap { category ->
+            val categoryId = dbCategoriesByName[category.name]?.id
+            category.atlasGroups.mapNotNull { group ->
+                groups[categoryId to group.name.trim()]?.let { group.id to it }
+            }
+        }.toMap()
 
         val entries = backupMangas.map { backupManga ->
             val manga = backupManga.getMangaImpl()
@@ -56,6 +67,12 @@ class MangaRestorer(
                 },
                 tracks = backupManga.tracking.map { it.getTrackImpl() },
                 excludedScanlators = backupManga.excludedScanlators,
+                atlasStatus = backupManga.atlasStatus,
+                atlasGroups = if (backupManga.hasAtlasGroups && backupCategories.isNotEmpty()) {
+                    backupManga.atlasGroupIds.mapNotNull(restoredGroups::get)
+                } else {
+                    null
+                },
             )
         }
 

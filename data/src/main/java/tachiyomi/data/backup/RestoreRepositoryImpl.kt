@@ -17,6 +17,7 @@ import tachiyomi.domain.backup.repository.RestoreRepository
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
+import tachiyomi.domain.library.repository.ReadingStatus
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.repository.MangaRepository
@@ -55,6 +56,23 @@ class RestoreRepositoryImpl(
 
         if (entry.categoryIds.isNotEmpty()) {
             mangaRepository.setMangaCategories(manga.id, entry.categoryIds)
+        }
+        val organization = database.library_organizationQueries
+        val status = entry.atlasStatus
+        if (status == "") {
+            organization.clearReadingStatus(manga.id)
+        } else if (status != null && ReadingStatus.entries.any { it.key == status }) {
+            organization.setReadingStatus(manga.id, status)
+        }
+        if (entry.categoryIds.isNotEmpty()) {
+            entry.atlasGroups?.let { groups ->
+                organization.clearMemberships(manga.id, entry.categoryIds)
+                for (group in groups) {
+                    if (group.categoryId in entry.categoryIds) {
+                        organization.assign(manga.id, group.categoryId, group.id)
+                    }
+                }
+            }
         }
         restoreChapters(manga, entry.chapters)
         restoreTracking(manga, entry.tracks)

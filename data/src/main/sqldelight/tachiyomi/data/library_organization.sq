@@ -43,6 +43,9 @@ unassign:
 DELETE FROM manga_subcategory
 WHERE manga_id = :mangaId AND category_id = :categoryId AND subcategory_id = :subcategoryId;
 
+clearMemberships:
+DELETE FROM manga_subcategory WHERE manga_id = :mangaId AND category_id IN :categoryIds;
+
 memberships:
 SELECT * FROM manga_subcategory;
 

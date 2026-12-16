@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
+import eu.kanade.tachiyomi.data.backup.models.BackupGroup
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -174,6 +175,23 @@ class BackupStreamTest {
         @ProtoNumber(2) val url: String,
         @ProtoNumber(18) val tracking: List<BackupTracking> = emptyList(),
     )
+
+    @Test
+    fun `Atlas groups and explicit status resets survive streaming and legacy readers skip them`() {
+        val books = listOf(
+            BackupManga(1, "/one", atlasStatus = "waiting", atlasGroupIds = listOf(4L, 7L), hasAtlasGroups = true),
+            BackupManga(2, "/two", atlasStatus = "", hasAtlasGroups = true),
+            BackupManga(3, "/legacy"),
+        )
+        val groups = listOf(BackupGroup(4, "A"), BackupGroup(7, "B"), BackupGroup(8, "Empty"))
+        val category = BackupCategory("2026", atlasGroups = groups)
+        val (entries, metadata) = read(write(Backup(books, listOf(category))))
+        entries.map { it.atlasStatus } shouldBe listOf("waiting", "", null)
+        entries.map { it.hasAtlasGroups } shouldBe listOf(true, true, false)
+        entries.first().atlasGroupIds shouldBe listOf(4L, 7L)
+        metadata.backupCategories.single().atlasGroups shouldBe groups
+        parser.decodeFromByteArray(PartialManga.serializer(), encode(entries.first())).url shouldBe "/one"
+    }
 
     private fun backup() = Backup(
         backupManga = listOf(
