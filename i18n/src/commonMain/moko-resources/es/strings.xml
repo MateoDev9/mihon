@@ -849,4 +849,22 @@
     <string name="extensionStoresScreen.deleteStore.title">Quitar listado de extensiones</string>
     <string name="extensionStoresScreen.deleteStore.body">¿Seguro que quieres quitar el listado de extensiones «%1$s» (%2$s)?</string>
     <string name="pref_webtoon_vertical_navigator_on_left">Ubicar la interfaz de navegación en el margen izquierdo</string>
+    <string name="org_global">Todos los años</string>
+    <string name="org_all">Todas</string>
+    <string name="org_reading">Leyendo</string>
+    <string name="org_waiting">Esperando caps</string>
+    <string name="org_planned">Pendientes</string>
+    <string name="org_completed">Completadas</string>
+    <string name="org_dropped">Drop</string>
+    <string name="org_unset">Sin estado</string>
+    <string name="org_new">Nueva subcategoría</string>
+    <string name="org_create">Crear</string>
+    <string name="org_cancel">Cancelar</string>
+    <string name="org_remove">Quitar del grupo</string>
+    <string name="org_name">Nombre</string>
+    <string name="org_assign">Asignar estado</string>
+    <string name="org_add">Añadir al grupo</string>
+    <string name="org_edit">Editar grupos</string>
+    <string name="org_delete">Eliminar grupo</string>
+    <string name="org_confirm">¿Eliminar este grupo? Las obras seguirán en su categoría.</string>
 </resources>

@@ -1109,4 +1109,22 @@
     <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Dismiss</string>
+    <string name="org_global">All years</string>
+    <string name="org_all">All</string>
+    <string name="org_reading">Reading</string>
+    <string name="org_waiting">Waiting for chapters</string>
+    <string name="org_planned">Planned</string>
+    <string name="org_completed">Completed</string>
+    <string name="org_dropped">Dropped</string>
+    <string name="org_unset">No status</string>
+    <string name="org_new">New subcategory</string>
+    <string name="org_create">Create</string>
+    <string name="org_cancel">Cancel</string>
+    <string name="org_remove">Remove from group</string>
+    <string name="org_name">Name</string>
+    <string name="org_assign">Assign status</string>
+    <string name="org_add">Add to group</string>
+    <string name="org_edit">Edit groups</string>
+    <string name="org_delete">Delete group</string>
+    <string name="org_confirm">Delete this group? Books will stay in their category.</string>
 </resources>

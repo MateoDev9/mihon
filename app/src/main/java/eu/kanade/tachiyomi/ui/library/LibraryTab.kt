@@ -8,6 +8,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -95,7 +96,9 @@ fun LibraryTab() {
                 onClickSelectAll = viewModel::selectAll,
                 onClickInvertSelection = viewModel::invertSelection,
                 onClickFilter = viewModel::showSettingsDialog,
-                onClickRefresh = { scope.launch { val _ = onClickRefresh(state.activeCategory) } },
+                onClickRefresh = {
+                    scope.launch { val _ = onClickRefresh(state.activeCategory.takeUnless { state.global }) }
+                },
                 onClickGlobalUpdate = { scope.launch { val _ = onClickRefresh(null) } },
                 onClickOpenRandomManga = {
                     scope.launch {
@@ -152,43 +155,48 @@ fun LibraryTab() {
                 )
             }
             else -> {
-                LibraryContent(
-                    categories = state.displayedCategories,
-                    searchQuery = state.searchQuery,
-                    selection = state.selection,
-                    contentPadding = contentPadding,
-                    currentPage = state.coercedActiveCategoryIndex,
-                    hasActiveFilters = state.hasActiveFilters,
-                    showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
-                    onChangeCurrentPage = viewModel::updateActiveCategoryIndex,
-                    onClickManga = { navigator.push(MangaRoute(it)) },
-                    onContinueReadingClicked = { it: LibraryManga ->
-                        scope.launch {
-                            val chapter = viewModel.getNextUnreadChapter(it.manga)
-                            if (chapter != null) {
-                                context.startActivity(
-                                    ReaderActivity.newIntent(context, chapter.mangaId, chapter.id),
-                                )
-                            } else {
-                                snackbarHostState.showSnackbar(context.stringResource(MR.strings.no_next_chapter))
+                key(state.global) {
+                    LibraryContent(
+                        organizationBar = { OrganizationBar(state, viewModel) },
+                        categories = state.displayedCategories,
+                        searchQuery = state.searchQuery,
+                        selection = state.selection,
+                        contentPadding = contentPadding,
+                        currentPage = state.coercedActiveCategoryIndex,
+                        hasActiveFilters =
+                        state.hasActiveFilters || state.organization.filter.status != null ||
+                            state.organization.filter.group != null,
+                        showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
+                        onChangeCurrentPage = viewModel::updateActiveCategoryIndex,
+                        onClickManga = { navigator.push(MangaRoute(it)) },
+                        onContinueReadingClicked = { it: LibraryManga ->
+                            scope.launch {
+                                val chapter = viewModel.getNextUnreadChapter(it.manga)
+                                if (chapter != null) {
+                                    context.startActivity(
+                                        ReaderActivity.newIntent(context, chapter.mangaId, chapter.id),
+                                    )
+                                } else {
+                                    snackbarHostState.showSnackbar(context.stringResource(MR.strings.no_next_chapter))
+                                }
                             }
-                        }
-                        Unit
-                    }.takeIf { state.showMangaContinueButton },
-                    onToggleSelection = viewModel::toggleSelection,
-                    onToggleRangeSelection = { category, manga ->
-                        viewModel.toggleRangeSelection(category, manga)
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
-                    onRefresh = { onClickRefresh(state.activeCategory) },
-                    onGlobalSearchClicked = {
-                        navigator.push(GlobalSearchRoute(viewModel.state.value.searchQuery ?: ""))
-                    },
-                    getItemCountForCategory = { state.getItemCountForCategory(it) },
-                    getDisplayMode = { viewModel.getDisplayMode() },
-                    getColumnsForOrientation = { viewModel.getColumnsForOrientation(it) },
-                    getItemsForCategory = { state.getItemsForCategory(it) },
-                )
+                            Unit
+                        }.takeIf { state.showMangaContinueButton },
+                        onToggleSelection = viewModel::toggleSelection,
+                        onToggleRangeSelection = { category, manga ->
+                            viewModel.toggleRangeSelection(category, manga)
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onRefresh = { onClickRefresh(state.activeCategory.takeUnless { state.global }) },
+                        onGlobalSearchClicked = {
+                            navigator.push(GlobalSearchRoute(viewModel.state.value.searchQuery ?: ""))
+                        },
+                        getItemCountForCategory = { state.getItemCountForCategory(it) },
+                        getDisplayMode = { viewModel.getDisplayMode() },
+                        getColumnsForOrientation = { viewModel.getColumnsForOrientation(it) },
+                        getItemsForCategory = { state.getItemsForCategory(it) },
+                    )
+                }
             }
         }
     }
@@ -199,7 +207,7 @@ fun LibraryTab() {
             LibrarySettingsDialog(
                 onDismissRequest = onDismissRequest,
                 viewModel = settingsViewModel,
-                category = state.activeCategory,
+                category = state.activeCategory.takeUnless { state.global },
             )
         }
         is LibraryViewModel.Dialog.ChangeCategory -> {

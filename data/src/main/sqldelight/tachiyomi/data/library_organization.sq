@@ -23,7 +23,7 @@ CREATE TABLE manga_reading_status(
 );
 
 subcategories:
-SELECT * FROM subcategory WHERE category_id = :categoryId ORDER BY name COLLATE NOCASE;
+SELECT * FROM subcategory ORDER BY name COLLATE NOCASE;
 
 createSubcategory:
 INSERT INTO subcategory(category_id, name) VALUES (:categoryId, trim(:name));
@@ -44,7 +44,7 @@ DELETE FROM manga_subcategory
 WHERE manga_id = :mangaId AND category_id = :categoryId AND subcategory_id = :subcategoryId;
 
 memberships:
-SELECT * FROM manga_subcategory WHERE category_id = :categoryId;
+SELECT * FROM manga_subcategory;
 
 setReadingStatus:
 INSERT INTO manga_reading_status(manga_id, status) VALUES (:mangaId, :status)

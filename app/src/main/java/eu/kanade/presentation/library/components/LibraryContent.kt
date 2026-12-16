@@ -27,6 +27,7 @@ import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun LibraryContent(
+    organizationBar: @Composable () -> Unit,
     categories: List<Category>,
     searchQuery: String?,
     selection: Set<Long>,
@@ -75,6 +76,8 @@ fun LibraryContent(
                 },
             )
         }
+
+        organizationBar()
 
         PullRefresh(
             refreshing = isRefreshing,

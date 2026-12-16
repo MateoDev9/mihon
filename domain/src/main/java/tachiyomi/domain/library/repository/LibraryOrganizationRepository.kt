@@ -15,9 +15,9 @@ enum class ReadingStatus(val key: String) {
 }
 
 interface LibraryOrganizationRepository {
-    fun subcategories(categoryId: Long): Flow<List<Subcategory>>
+    fun subcategories(): Flow<List<Subcategory>>
 
-    fun memberships(categoryId: Long): Flow<List<SubcategoryMembership>>
+    fun memberships(): Flow<List<SubcategoryMembership>>
 
     fun statuses(): Flow<Map<Long, ReadingStatus>>
 

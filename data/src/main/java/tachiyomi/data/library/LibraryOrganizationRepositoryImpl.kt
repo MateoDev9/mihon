@@ -18,11 +18,11 @@ import tachiyomi.domain.library.repository.SubcategoryMembership
 class LibraryOrganizationRepositoryImpl(database: Database) : LibraryOrganizationRepository {
     private val queries = database.library_organizationQueries
 
-    override fun subcategories(categoryId: Long) =
-        queries.subcategories(categoryId, ::Subcategory).subscribeToList()
+    override fun subcategories() =
+        queries.subcategories(::Subcategory).subscribeToList()
 
-    override fun memberships(categoryId: Long) =
-        queries.memberships(categoryId, ::SubcategoryMembership).subscribeToList()
+    override fun memberships() =
+        queries.memberships(::SubcategoryMembership).subscribeToList()
 
     override fun statuses() = queries.readingStatuses { mangaId, key ->
         mangaId to ReadingStatus.entries.first { it.key == key }

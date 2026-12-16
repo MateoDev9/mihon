@@ -64,6 +64,10 @@ import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.library.model.LibrarySort
 import tachiyomi.domain.library.model.sort
+import tachiyomi.domain.library.repository.LibraryOrganizationRepository
+import tachiyomi.domain.library.repository.ReadingStatus
+import tachiyomi.domain.library.repository.Subcategory
+import tachiyomi.domain.library.repository.SubcategoryMembership
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
@@ -98,6 +102,7 @@ class LibraryViewModel(
     private val sourceManager: SourceManager,
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
+    private val organization: LibraryOrganizationRepository,
     private val trackerManager: TrackerManager,
 ) : ViewModel() {
 
@@ -186,11 +191,91 @@ class LibraryViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, null)
 
+    data class ScopeFilter(
+        val global: Boolean = false,
+        val status: ReadingStatus? = null,
+        val group: Subcategory? = null,
+    )
+
+    data class Organization(
+        val filter: ScopeFilter = ScopeFilter(),
+        val statuses: Map<Long, ReadingStatus> = emptyMap(),
+        val groups: List<Subcategory> = emptyList(),
+        val members: Map<Long, Set<Long>> = emptyMap(),
+    ) {
+        fun visible(groupsByCategory: Map<Category, List<Long>>): Map<Category, List<Long>> {
+            val status = filter.status
+            val group = filter.group
+            val pages = if (filter.global) {
+                mapOf(Category(0, "", 0, 0) to groupsByCategory.values.flatten().distinct())
+            } else {
+                groupsByCategory
+            }
+            if (status == null && group == null) return pages
+            return pages.mapValues { (category, ids) ->
+                when {
+                    status != null -> ids.filter { statuses[it] == status }
+                    group != null && group.categoryId == category.id -> ids.filter { it in members[group.id].orEmpty() }
+                    else -> ids
+                }
+            }
+        }
+    }
+
+    private val filter = MutableStateFlow(ScopeFilter())
+    private val organizationState = combine(
+        filter,
+        organization.statuses(),
+        organization.subcategories(),
+        organization.memberships(),
+    ) { scope, statuses, groups, memberships ->
+        Organization(
+            scope,
+            statuses,
+            groups,
+            memberships.groupBy { it.subcategoryId }.mapValues { (_, rows) ->
+                rows.map { it.mangaId }.toSet()
+            },
+        )
+    }
+
+    fun setScope(scope: ScopeFilter) {
+        filter.value = scope
+    }
+
+    fun assignStatus(status: ReadingStatus?) {
+        val ids = selection.value
+        viewModelScope.launch {
+            ids.forEach { organization.setStatus(it, status) }
+            clearSelection()
+        }
+    }
+
+    fun createGroup(categoryId: Long, name: String) {
+        viewModelScope.launch { organization.create(categoryId, name) }
+    }
+
+    fun deleteGroup(group: Subcategory) {
+        if (filter.value.group == group) filter.value = ScopeFilter()
+        viewModelScope.launch { organization.delete(group.id) }
+    }
+
+    fun assignGroup(group: Subcategory, add: Boolean) {
+        val ids = selection.value
+        viewModelScope.launch {
+            ids.forEach { id ->
+                organization.setMembership(SubcategoryMembership(id, group.categoryId, group.id), add)
+            }
+            clearSelection()
+        }
+    }
+
     val state: StateFlow<State> = combine(
         library,
+        organizationState,
         combine(searchQuery, selection, dialog, ::Triple),
         combine(activeCategoryIndex, displayPreferences, hasActiveFilters, ::Triple),
-    ) { library, (searchQuery, selection, dialog), (activeCategoryIndex, display, hasActiveFilters) ->
+    ) { library, organizationData, (searchQuery, selection, dialog), (activeCategoryIndex, display, hasActiveFilters) ->
         State(
             isLoading = library == null,
             searchQuery = searchQuery,
@@ -202,7 +287,8 @@ class LibraryViewModel(
             dialog = dialog,
             libraryData = library?.data ?: LibraryData(),
             activeCategoryIndex = activeCategoryIndex,
-            groupedFavorites = library?.groupedFavorites.orEmpty(),
+            organization = organizationData,
+            groupedFavorites = organizationData.visible(library?.groupedFavorites.orEmpty()),
         )
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
@@ -712,6 +798,8 @@ class LibraryViewModel(
     }
 
     fun updateActiveCategoryIndex(index: Int) {
+        if (filter.value.global) return
+        if (index != activeCategoryIndex.value && filter.value.group != null) filter.value = ScopeFilter()
         activeCategoryIndex.update { index }
         // Coerce here rather than reading it back off [state], which is derived asynchronously
         // and would still hold the previous index at this point.
@@ -725,7 +813,7 @@ class LibraryViewModel(
             val mangaList = selectedManga
 
             // Hide the default category because it has a different behavior than the ones from db.
-            val categories = state.value.displayedCategories.filter { it.id != 0L }
+            val categories = state.value.libraryData.categories.filter { it.id != 0L }
 
             val mangaCategoryIds = mangaList.map { getCategoryIds(it) }
             val common = mangaCategoryIds.reduceOrNull { set1, set2 -> set1 intersect set2 }.orEmpty()
@@ -803,14 +891,20 @@ class LibraryViewModel(
         val dialog: Dialog? = null,
         val libraryData: LibraryData = LibraryData(),
         private val activeCategoryIndex: Int = 0,
+        val organization: Organization = Organization(),
         private val groupedFavorites: Map<Category, List</* LibraryItem */ Long>> = emptyMap(),
     ) {
+        val global = organization.filter.global
         val displayedCategories: List<Category> = groupedFavorites.keys.toList()
 
-        val coercedActiveCategoryIndex = activeCategoryIndex.coerceIn(
-            minimumValue = 0,
-            maximumValue = displayedCategories.lastIndex.coerceAtLeast(0),
-        )
+        val coercedActiveCategoryIndex = if (global) {
+            0
+        } else {
+            activeCategoryIndex.coerceIn(
+                minimumValue = 0,
+                maximumValue = displayedCategories.lastIndex.coerceAtLeast(0),
+            )
+        }
 
         val activeCategory: Category? = displayedCategories.getOrNull(coercedActiveCategoryIndex)
 
@@ -843,10 +937,10 @@ class LibraryViewModel(
             val categoryName = category.let {
                 if (it.isSystemCategory) defaultCategoryTitle else it.name
             }
-            val title = if (showCategoryTabs) defaultTitle else categoryName
+            val title = if (showCategoryTabs || global) defaultTitle else categoryName
             val count = when {
                 !showMangaCount -> null
-                !showCategoryTabs -> getItemCountForCategory(category)
+                global || !showCategoryTabs -> getItemCountForCategory(category)
                 // Whole library count
                 else -> libraryData.favorites.size
             }
