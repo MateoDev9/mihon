@@ -1,0 +1,23 @@
+CREATE TABLE subcategory(
+    id INTEGER NOT NULL PRIMARY KEY,
+    category_id INTEGER NOT NULL REFERENCES category(id) ON DELETE CASCADE,
+    name TEXT NOT NULL CHECK(length(trim(name)) > 0),
+    UNIQUE(category_id, name),
+    UNIQUE(category_id, id)
+);
+
+CREATE TABLE manga_subcategory(
+    manga_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    subcategory_id INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, category_id, subcategory_id),
+    FOREIGN KEY(manga_id, category_id) REFERENCES manga_category(manga_id, category_id) ON DELETE CASCADE,
+    FOREIGN KEY(category_id, subcategory_id) REFERENCES subcategory(category_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX manga_subcategory_group ON manga_subcategory(category_id, subcategory_id);
+
+CREATE TABLE manga_reading_status(
+    manga_id INTEGER NOT NULL PRIMARY KEY REFERENCES manga(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK(status IN ('reading', 'waiting', 'planned', 'completed', 'dropped'))
+);

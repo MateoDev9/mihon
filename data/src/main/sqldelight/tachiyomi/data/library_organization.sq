@@ -1,0 +1,57 @@
+CREATE TABLE subcategory(
+    id INTEGER NOT NULL PRIMARY KEY,
+    category_id INTEGER NOT NULL REFERENCES category(id) ON DELETE CASCADE,
+    name TEXT NOT NULL CHECK(length(trim(name)) > 0),
+    UNIQUE(category_id, name),
+    UNIQUE(category_id, id)
+);
+
+CREATE TABLE manga_subcategory(
+    manga_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    subcategory_id INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, category_id, subcategory_id),
+    FOREIGN KEY(manga_id, category_id) REFERENCES manga_category(manga_id, category_id) ON DELETE CASCADE,
+    FOREIGN KEY(category_id, subcategory_id) REFERENCES subcategory(category_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX manga_subcategory_group ON manga_subcategory(category_id, subcategory_id);
+
+CREATE TABLE manga_reading_status(
+    manga_id INTEGER NOT NULL PRIMARY KEY REFERENCES manga(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK(status IN ('reading', 'waiting', 'planned', 'completed', 'dropped'))
+);
+
+subcategories:
+SELECT * FROM subcategory WHERE category_id = :categoryId ORDER BY name COLLATE NOCASE;
+
+createSubcategory:
+INSERT INTO subcategory(category_id, name) VALUES (:categoryId, trim(:name));
+
+renameSubcategory:
+UPDATE subcategory SET name = trim(:name) WHERE id = :id;
+
+deleteSubcategory:
+DELETE FROM subcategory WHERE id = :id;
+
+assign:
+INSERT INTO manga_subcategory(manga_id, category_id, subcategory_id)
+VALUES (:mangaId, :categoryId, :subcategoryId)
+ON CONFLICT(manga_id, category_id, subcategory_id) DO NOTHING;
+
+unassign:
+DELETE FROM manga_subcategory
+WHERE manga_id = :mangaId AND category_id = :categoryId AND subcategory_id = :subcategoryId;
+
+memberships:
+SELECT * FROM manga_subcategory WHERE category_id = :categoryId;
+
+setReadingStatus:
+INSERT INTO manga_reading_status(manga_id, status) VALUES (:mangaId, :status)
+ON CONFLICT(manga_id) DO UPDATE SET status = excluded.status;
+
+clearReadingStatus:
+DELETE FROM manga_reading_status WHERE manga_id = :mangaId;
+
+readingStatuses:
+SELECT * FROM manga_reading_status;

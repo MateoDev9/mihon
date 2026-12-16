@@ -131,7 +131,7 @@ class MangaRepositoryImpl(
 
     override suspend fun setMangaCategories(mangaId: Long, categoryIds: List<Long>) {
         database.transaction {
-            database.manga_categoryQueries.deleteMangaCategoryByMangaId(mangaId)
+            database.manga_categoryQueries.deleteRemovedCategories(mangaId, categoryIds)
             categoryIds.forEach { categoryId ->
                 database.manga_categoryQueries.insert(mangaId = mangaId, categoryId = categoryId)
             }

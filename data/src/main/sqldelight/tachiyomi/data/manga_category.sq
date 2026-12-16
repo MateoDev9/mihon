@@ -15,6 +15,6 @@ INSERT INTO manga_category(manga_id, category_id)
 VALUES (:mangaId, :categoryId)
 ON CONFLICT(manga_id, category_id) DO NOTHING;
 
-deleteMangaCategoryByMangaId:
+deleteRemovedCategories:
 DELETE FROM manga_category
-WHERE manga_id = :mangaId;
+WHERE manga_id = :mangaId AND category_id NOT IN :categoryIds;
