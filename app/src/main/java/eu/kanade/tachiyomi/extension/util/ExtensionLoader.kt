@@ -51,7 +51,7 @@ internal object ExtensionLoader {
     private const val METADATA_EXTENSION_LIB = "tachiyomix.extensionLib"
     private const val METADATA_CONTENT_WARNING = "tachiyomix.contentWarning"
 
-    val SUPPORTED_LIB_VERSIONS = listOf(1.6)
+    val SUPPORTED_LIB_VERSIONS = listOf(1.4, 1.6)
 
     @Suppress("DEPRECATION")
     private val PACKAGE_FLAGS = PackageManager.GET_CONFIGURATIONS or
@@ -306,12 +306,19 @@ internal object ExtensionLoader {
         val metaData = appInfo?.metaData
         val pkgName = pkgInfo.packageName
 
-        val extName = metaData?.getString(METADATA_NAME) ?: pkgName
+        val extName = metaData?.getString(METADATA_NAME)
+            ?: appInfo?.let { context.packageManager.getApplicationLabel(it).toString().substringAfter("Tachiyomi: ") }
+            ?: pkgName
         val versionName = pkgInfo.versionName
         val versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo)
         val signatures = getSignatures(pkgInfo).orEmpty()
         val store = stores.firstOrNull { it.signingKey in signatures }
-        val contentWarning = when (metaData?.getInt(METADATA_CONTENT_WARNING)) {
+        val warning = if (metaData?.containsKey(METADATA_CONTENT_WARNING) == true) {
+            metaData.getInt(METADATA_CONTENT_WARNING)
+        } else {
+            if (metaData?.getInt("tachiyomi.extension.nsfw") == 1) 2 else 0
+        }
+        val contentWarning = when (warning) {
             1 -> ContentWarning.MIXED
             2 -> ContentWarning.NSFW
             else -> ContentWarning.SAFE
@@ -348,6 +355,7 @@ internal object ExtensionLoader {
             .takeUnless { it == 0.0f }
             ?.toString()
             ?.toDouble()
+            ?: versionName.substringBeforeLast('.').toDoubleOrNull()?.takeIf { it == 1.4 }
         if (libVersion == null || libVersion !in SUPPORTED_LIB_VERSIONS) {
             logcat(LogPriority.WARN) {
                 "Lib version is $libVersion, while only version(s) ${SUPPORTED_LIB_VERSIONS.joinToString()} are supported"
